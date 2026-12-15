@@ -97,8 +97,10 @@ int correction_value(const Worker& w, const Position& pos, const Stack* const ss
     const auto& shared = w.sharedHistory;
     const int   pcv    = shared.pawn_correction_entry(pos).pawn[bool(pos.pieces(QUEEN))];
     const int   micv   = shared.minor_piece_correction_entry(pos).minor;
-    const int   wnpcv  = shared.nonpawn_correction_entry<WHITE>(pos).nonPawnWhite;
-    const int   bnpcv  = shared.nonpawn_correction_entry<BLACK>(pos).nonPawnBlack;
+    const int   wnpcv =
+      shared.nonpawn_correction_entry<WHITE>(pos).nonPawnWhite[bool(pos.pieces(BLACK, QUEEN))];
+    const int bnpcv =
+      shared.nonpawn_correction_entry<BLACK>(pos).nonPawnBlack[bool(pos.pieces(WHITE, QUEEN))];
     const int   cntcv =
       m.is_ok()
           ? 8335 * (*(ss - 2)->continuationCorrectionHistory)[pos.piece_on(m.to_sq())][m.to_sq()]
@@ -126,8 +128,10 @@ void update_correction_history(const Position& pos,
 
     shared.pawn_correction_entry(pos).pawn[bool(pos.pieces(QUEEN))] << bonus;
     shared.minor_piece_correction_entry(pos).minor << bonus * 144 / 128;
-    shared.nonpawn_correction_entry<WHITE>(pos).nonPawnWhite << bonus * nonPawnWeight / 128;
-    shared.nonpawn_correction_entry<BLACK>(pos).nonPawnBlack << bonus * nonPawnWeight / 128;
+    shared.nonpawn_correction_entry<WHITE>(pos).nonPawnWhite[bool(pos.pieces(BLACK, QUEEN))]
+      << bonus * nonPawnWeight / 128;
+    shared.nonpawn_correction_entry<BLACK>(pos).nonPawnBlack[bool(pos.pieces(WHITE, QUEEN))]
+      << bonus * nonPawnWeight / 128;
 
     if (m.is_ok())
     {

@@ -161,15 +161,17 @@ template<typename T, int D>
 struct CorrectionBundle {
     StatsEntry<T, D, true> pawn[2];  // Indexed by queen exists
     StatsEntry<T, D, true> minor;
-    StatsEntry<T, D, true> nonPawnWhite;
-    StatsEntry<T, D, true> nonPawnBlack;
+    StatsEntry<T, D, true> nonPawnWhite[2];  // Indexed by enemy queen exists
+    StatsEntry<T, D, true> nonPawnBlack[2];  // Indexed by enemy queen exists
 
     void fill(T val) {
-        pawn[0]      = val;
-        pawn[1]      = val;
-        minor        = val;
-        nonPawnWhite = val;
-        nonPawnBlack = val;
+        pawn[0]         = val;
+        pawn[1]         = val;
+        minor           = val;
+        nonPawnWhite[0] = val;
+        nonPawnWhite[1] = val;
+        nonPawnBlack[0] = val;
+        nonPawnBlack[1] = val;
     }
 };
 
