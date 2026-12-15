@@ -147,6 +147,7 @@ class Position {
     Key material_key() const;
     Key pawn_key() const;
     Key minor_piece_key() const;
+    Key major_piece_key() const;
     Key non_pawn_key(Color c) const;
 
     // Other properties of the position
@@ -322,6 +323,11 @@ inline Key Position::pawn_key() const { return st->pawnKey ^ sideToMove; }
 inline Key Position::material_key() const { return st->materialKey; }
 
 inline Key Position::minor_piece_key() const { return st->minorPieceKey ^ sideToMove; }
+
+// XOR cancels the knights and bishops, leaving both sides' rooks, queens and kings.
+inline Key Position::major_piece_key() const {
+    return non_pawn_key(WHITE) ^ non_pawn_key(BLACK) ^ minor_piece_key();
+}
 
 inline Key Position::non_pawn_key(Color c) const { return st->nonPawnKey[c] ^ sideToMove; }
 
