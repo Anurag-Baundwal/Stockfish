@@ -161,6 +161,8 @@ template<typename T, int D>
 struct CorrectionBundle {
     StatsEntry<T, D, true> pawn[2];  // Indexed by queen exists
     StatsEntry<T, D, true> minor;
+    StatsEntry<T, D, true> majorWhite;
+    StatsEntry<T, D, true> majorBlack;
     StatsEntry<T, D, true> nonPawnWhite;
     StatsEntry<T, D, true> nonPawnBlack;
 
@@ -168,6 +170,8 @@ struct CorrectionBundle {
         pawn[0]      = val;
         pawn[1]      = val;
         minor        = val;
+        majorWhite   = val;
+        majorBlack   = val;
         nonPawnWhite = val;
         nonPawnBlack = val;
     }
@@ -225,6 +229,15 @@ struct SharedHistories {
     }
     const auto& minor_piece_correction_entry(const Position& pos) const {
         return correctionHistory[pos.minor_piece_key() & sizeMinus1];
+    }
+
+    template<Color c>
+    auto& major_piece_correction_entry(const Position& pos) {
+        return correctionHistory[pos.major_piece_key(c) & sizeMinus1];
+    }
+    template<Color c>
+    const auto& major_piece_correction_entry(const Position& pos) const {
+        return correctionHistory[pos.major_piece_key(c) & sizeMinus1];
     }
 
     template<Color c>
