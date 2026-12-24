@@ -560,6 +560,9 @@ bool Search::Worker::iterative_deepening() {
             {
                 lastBestMovePV    = rootMoves[0].pv;
                 lastBestMoveScore = rootMoves[0].score;
+
+                if (threads.size() > 1)
+                    iterationBestMove = rootMoves[0].pv[0];
             }
         }
 
@@ -703,6 +706,22 @@ bool Search::Worker::iterative_deepening() {
 }
 
 void Search::Worker::search_aspiration_window(Stack* ss, usize multiPV, int searchAgainCounter) {
+    // Snapshot the other threads' last completed iterations once for all aspiration retries.
+    if (!pvIdx && threads.size() > 1)
+    {
+        for (auto& rm : rootMoves)
+            rm.otherThreadVotes = 0;
+
+        for (auto&& th : threads)
+            if (th->worker.get() != this)
+                if (const Move move = th->worker->iterationBestMove)
+                {
+                    auto it = std::find(rootMoves.begin(), rootMoves.end(), move);
+                    if (it != rootMoves.end())
+                        ++it->otherThreadVotes;
+                }
+    }
+
     // Reset aspiration window starting size
     const Value average = rootMoves[pvIdx].averageScore;
     int         delta   = 5 + threadIdx % 8 + std::abs(rootMoves[pvIdx].meanSquaredScore) / 11172;
@@ -1255,8 +1274,13 @@ moves_loop:  // When in check, search starts here
         // At root obey the "searchmoves" option and skip moves not listed in Root
         // Move List. In MultiPV mode we also skip PV moves that have already been
         // searched and those of lower "TB rank" if we are in a TB root position.
-        if (rootNode && !std::count(rootMoves.begin() + pvIdx, rootMoves.begin() + pvLast, move))
-            continue;
+        RootMoves::iterator rootMove;
+        if (rootNode)
+        {
+            rootMove = std::find(rootMoves.begin() + pvIdx, rootMoves.begin() + pvLast, move);
+            if (rootMove == rootMoves.begin() + pvLast)
+                continue;
+        }
 
         ss->moveCount = ++moveCount;
 
@@ -1493,6 +1517,11 @@ moves_loop:  // When in check, search starts here
         // Apply the computed LMR
         if (depth >= 2 && moveCount > 1)
         {
+            // Reduce unsupported moves more when most other threads agree on the first move.
+            if (rootNode && !pvIdx && threads.size() > 1 && !rootMove->otherThreadVotes
+                && 2 * rootMoves[0].otherThreadVotes > int(threads.size() - 1))
+                r += 512;
+
             // In general we want to cap the LMR depth search at newDepth, but when
             // reduction is negative, we allow this move a limited search extension
             // beyond the first move depth. To avoid search explosion, extensions
@@ -1569,7 +1598,7 @@ moves_loop:  // When in check, search starts here
 
         if (rootNode)
         {
-            RootMove& rm = *std::find(rootMoves.begin(), rootMoves.end(), move);
+            RootMove& rm = *rootMove;
 
             rm.update_statistics(value, nodes - nodeCount);
 
