@@ -168,6 +168,7 @@ struct RootMove {
     bool        inexactLower     = false;  // By default root scores are exact, unless flagged as a
     bool        inexactUpper     = false;  // one-sided bound here. See also `enum Bound` in types.h
     bool        previousScoreExact = false;
+    int         otherThreadVotes   = 0;
     int         selDepth           = 0;
     int         tbRank             = 0;
     Value       tbScore;
@@ -382,9 +383,10 @@ class Worker {
 
     LimitsType limits;
 
-    usize              pvIdx, pvLast;
-    RelaxedAtomic<u64> nodes, tbHits, bestMoveChanges;
-    int                selDepth, nmpMinPly;
+    usize               pvIdx, pvLast;
+    RelaxedAtomic<u64>  nodes, tbHits, bestMoveChanges;
+    RelaxedAtomic<Move> iterationBestMove;
+    int                 selDepth, nmpMinPly;
 
     Position  rootPos;
     RootMoves rootMoves;
